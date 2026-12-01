@@ -1,13 +1,15 @@
 # Library Management System
 
-A library management application assignment. This branch implements the Node.js + Express backend using an in-memory store. The required Angular + TypeScript frontend is not included yet.
+A small library management web app with an Angular + TypeScript frontend and a Node.js + Express backend. The backend uses an in-memory data store, as permitted by the assignment.
 
 ## Requirements
 
-- Node.js 18 or newer
-- npm
+- Node.js **20.19 or newer** and npm
+- Two terminal windows to run the frontend and backend together
 
-## Install and run
+## Run locally
+
+**Terminal 1 — backend API**
 
 ```bash
 cd backend
@@ -18,14 +20,31 @@ npm run dev
 
 The API listens at `http://localhost:5000`.
 
-Run automated API tests:
+**Terminal 2 — Angular frontend**
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Open the local URL printed by Angular CLI (normally `http://localhost:4200`).
+
+Build the frontend:
+
+```bash
+cd frontend
+npm run build
+```
+
+Run backend API tests:
 
 ```bash
 cd backend
 npm test
 ```
 
-Seed data is defined in `src/data/store.js` and loaded into memory when the server starts. The `npm run seed` command verifies and reports the fixture counts. Data changes are lost when the Node.js process restarts.
+Seed records are defined in `backend/src/data/store.js` and loaded into memory whenever the API starts. The `npm run seed` command reports fixture counts. Data changes are lost when the backend process restarts.
 
 ## Mock users
 
@@ -35,7 +54,7 @@ Seed data is defined in `src/data/store.js` and loaded into memory when the serv
 | U002 | Alex Member | member |
 | U003 | Sam Member | member |
 
-These are fictional test users. No password login or real authentication is implemented, as specified in the assignment.
+All are fictional test identities. There is no password login or real authentication, as required by the assignment. The selected mock user's ID is sent with relevant API requests.
 
 ## Data model
 
@@ -50,7 +69,7 @@ These are fictional test users. No password login or real authentication is impl
 | GET | `/` | Health check |
 | GET | `/api/books` | List books; optional `?search=titleOrAuthor` |
 | GET | `/api/books/:id` | Book details with current availability |
-| GET | `/api/users` | List mock users for the user selector |
+| GET | `/api/users` | List mock users for the selector |
 | POST | `/api/loans` | Borrow; body: `{ "memberId": "U002", "bookId": "B001" }` |
 | GET | `/api/loans/member/:memberId` | Selected member's active loans |
 | GET | `/api/loans/active?userId=U001` | All active loans; librarian only |
@@ -63,8 +82,14 @@ These are fictional test users. No password login or real authentication is impl
 - Only members may borrow books.
 - Members can return only their own loans; librarians can return any active loan.
 - Active loan responses include an `overdue` boolean.
-- Availability is checked and the loan is recorded synchronously in one Node.js process. This protects the last copy from two interleaved requests in that process, but is not a distributed lock and does not protect a multi-process deployment.
+- Availability is checked and the loan is recorded synchronously in one Node.js process. This protects the last copy from interleaved requests in that process, but is not a distributed lock and does not protect a multi-process deployment.
+
+## Current implementation notes
+
+- The backend has API tests in `backend/test/api.test.js`.
+- The Angular UI supports mock-user selection, catalogue search, borrowing, member loan history, librarian active-loan view, overdue labels and returns.
+- This is a development assignment app: data is in memory and role selection is a mock, not production authentication or persistence.
 
 ## AI usage note
 
-Complete this note truthfully before submitting. State which AI tools you actually used, what you used them for, and one real suggestion you changed or rejected with your reason. For example, describe your actual review or modification rather than copying a made-up example.
+Complete this note truthfully before submitting. State which AI tools you actually used, what you used them for, and one real suggestion you changed or rejected with the reason. For example, describe your actual review or modification rather than copying a made-up example. You should run the app, inspect the code, and be able to explain the implementation yourself.
