@@ -77,26 +77,36 @@ test("invalid borrow payloads are rejected", async () => {
   }
 });
 
-test("only a member can borrow and due date is exactly 14 days after borrowing", async () => {
+test("only a member can borrow; due date is 14 days and overdue loans are marked", async () => {
   const librarian = await request("/api/loans", json("POST", { memberId: "U001", bookId: "B003" }));
   assert.equal(librarian.status, 403);
+
   const borrowed = await request("/api/loans", json("POST", { memberId: "U002", bookId: "B003" }));
   assert.equal(borrowed.status, 201);
   const loan = borrowed.body.loan;
   assert.equal(new Date(loan.dueDate).getTime() - new Date(loan.borrowedAt).getTime(), 14 * 24 * 60 * 60 * 1000);
-  const memberLoans = await request("/api/loans/member/U002");
-  assert.ok(memberLoans.body.loans.some((item) => item.id === loan.id));
+
+  const storedLoan = loans.find((item) => item.id === loan.id);
+  const originalDueDate = storedLoan.dueDate;
+  storedLoan.dueDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const overdue = await request("/api/loans/member/U002");
+  assert.equal(overdue.body.loans.find((item) => item.id === loan.id).overdue, true);
+  storedLoan.dueDate = originalDueDate;
+
   const returned = await request(`/api/loans/${loan.id}/return`, json("PATCH", { actorId: "U002" }));
   assert.equal(returned.status, 200);
   assert.ok(returned.body.loan.returnedAt);
   assert.equal(returned.body.loan.overdue, false);
 });
 
-test("last available copy can only be borrowed once", async () => {
-  const first = await request("/api/loans", json("POST", { memberId: "U002", bookId: "B006" }));
-  assert.equal(first.status, 201);
-  const second = await request("/api/loans", json("POST", { memberId: "U003", bookId: "B006" }));
-  assert.equal(second.status, 409);
+test("simultaneous attempts for the last available copy allow exactly one borrower", async () => {
+  const attempts = await Promise.all([
+    request("/api/loans", json("POST", { memberId: "U002", bookId: "B006" })),
+    request("/api/loans", json("POST", { memberId: "U003", bookId: "B006" }))
+  ]);
+  assert.deepEqual(attempts.map((item) => item.status).sort(), [201, 409]);
+  const loser = attempts.find((item) => item.status === 409);
+  assert.match(loser.body.error, /no longer available/i);
 });
 
 test("member cannot exceed three active loans", async () => {
@@ -117,11 +127,10 @@ test("members cannot return another member's loan; librarian can return on their
   assert.equal(returned.status, 200);
 });
 
-test("only librarian can view every active loan", async () => {
-  const forbidden = await request("/api/loans/active?userId=U002");
-  assert.equal(forbidden.status, 403);
-  const allowed = await request("/api/loans/active?userId=U001");
-  assert.equal(allowed.status, 200);
+test("active loan list requires a librarian user ID", async () => {
+  assert.equal((await request("/api/loans/active")).status, 400);
+  assert.equal((await request("/api/loans/active?userId=U002")).status, 403);
+  assert.equal((await request("/api/loans/active?userId=U001")).status, 200);
 });
 
 test("cannot return a loan twice", async () => {
@@ -130,9 +139,4 @@ test("cannot return a loan twice", async () => {
   const path = `/api/loans/${borrowed.body.loan.id}/return`;
   assert.equal((await request(path, json("PATCH", { actorId: "U002" }))).status, 200);
   assert.equal((await request(path, json("PATCH", { actorId: "U002" }))).status, 400);
-});
-
-test("test suite starts with an empty mutable loan store", () => {
-  // Tests use only fresh API-created loans. A previous invocation should not leak state.
-  assert.ok(Array.isArray(loans));
 });
