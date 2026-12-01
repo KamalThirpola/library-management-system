@@ -17,6 +17,13 @@ const users = [
   { id: "U003", name: "Sam Member", role: "member" }
 ];
 
+// Keep fixtures separate from mutable runtime state so seed.js can reset the store.
+const seedLoans = [];
 const loans = [];
 
-module.exports = { books, users, loans };
+function resetStore() {
+  loans.splice(0, loans.length, ...seedLoans.map((loan) => ({ ...loan })));
+  return { books: books.length, users: users.length, loans: loans.length };
+}
+
+module.exports = { books, users, loans, resetStore };
