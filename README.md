@@ -90,4 +90,4 @@ The mock user selector is for this exercise only. It is not authentication or an
 
 This project was reviewed and updated with assistance from **ChatGPT**. It was used to inspect the existing implementation against the supplied assignment, improve validation and API error handling, and strengthen test coverage and documentation. Before submission, review each change and make sure you can explain the implementation.
 
-One suggestion was to add a real login/authentication system. It was not implemented because the assignment explicitly asks for a mock-user dropdown and lists real authentication as out of scope.
+One suggestion we changed during review was describing `npm run seed` as a way to reset an already-running API. That wording was rejected because the command runs in a separate process and cannot change another process's in-memory data; the README now explains that restarting the backend reloads the seed fixtures.
