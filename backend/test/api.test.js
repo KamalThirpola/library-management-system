@@ -70,6 +70,14 @@ test("member can borrow and return a book", async () => {
   assert.ok(returned.body.loan.returnedAt);
 });
 
+test("last available copy cannot be borrowed twice", async () => {
+  const first = await request("/api/loans", json("POST", { memberId: "U002", bookId: "B006" }));
+  assert.equal(first.status, 201);
+
+  const second = await request("/api/loans", json("POST", { memberId: "U003", bookId: "B006" }));
+  assert.equal(second.status, 409);
+});
+
 test("member cannot exceed three active loans", async () => {
   for (const bookId of ["B001", "B002", "B003"]) {
     const result = await request("/api/loans", json("POST", { memberId: "U003", bookId }));
@@ -78,6 +86,7 @@ test("member cannot exceed three active loans", async () => {
   const denied = await request("/api/loans", json("POST", { memberId: "U003", bookId: "B004" }));
   assert.equal(denied.status, 400);
 });
+
 
 test("only librarian can view every active loan", async () => {
   const forbidden = await request("/api/loans/active?userId=U002");
@@ -88,10 +97,3 @@ test("only librarian can view every active loan", async () => {
   assert.ok(allowed.body.loans.length >= 3);
 });
 
-test("last available copy cannot be borrowed twice", async () => {
-  const first = await request("/api/loans", json("POST", { memberId: "U002", bookId: "B006" }));
-  assert.equal(first.status, 201);
-
-  const second = await request("/api/loans", json("POST", { memberId: "U003", bookId: "B006" }));
-  assert.equal(second.status, 409);
-});
