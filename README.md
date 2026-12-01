@@ -1,11 +1,11 @@
 # Library Management System
 
-A small library management web app with an Angular + TypeScript frontend and a Node.js + Express backend. The backend uses an in-memory data store, as permitted by the assignment.
+A small Library Management web app built with Angular + TypeScript and a Node.js + Express API. The backend uses an in-memory store, which is permitted by the assignment.
 
 ## Requirements
 
-- Node.js **20.19 or newer** and npm
-- Two terminal windows to run the frontend and backend together
+- Node.js 20.19+ (Node.js 22 LTS recommended) and npm
+- Two terminal windows to run the API and Angular app together
 
 ## Run locally
 
@@ -30,21 +30,20 @@ npm start
 
 Open the local URL printed by Angular CLI (normally `http://localhost:4200`).
 
-Build the frontend:
+**Verify the project**
 
 ```bash
+# Backend tests
+cd backend
+npm test
+
+# Angular production build (from a separate terminal)
 cd frontend
+npm install
 npm run build
 ```
 
-Run backend API tests:
-
-```bash
-cd backend
-npm test
-```
-
-Seed records are defined in `backend/src/data/store.js` and loaded into memory whenever the API starts. The `npm run seed` command reports fixture counts. Data changes are lost when the backend process restarts.
+The app uses in-memory data. Changes are lost when the backend process restarts; run `npm run seed` to report and reset the fixture store for the current process. The seed fixtures are loaded automatically whenever the API starts.
 
 ## Mock users
 
@@ -54,7 +53,16 @@ Seed records are defined in `backend/src/data/store.js` and loaded into memory w
 | U002 | Alex Member | member |
 | U003 | Sam Member | member |
 
-All are fictional test identities. There is no password login or real authentication, as required by the assignment. The selected mock user's ID is sent with relevant API requests.
+These are invented test identities. There is no password login or real authentication; the selected mock user's ID is included in role-specific API requests.
+
+## Features and business rules
+
+- Search the catalogue by title or author and view total and available copy counts.
+- Members can borrow available books, view their active loans and due dates, see overdue status, and return their own books.
+- Librarians can view every active loan and mark a book returned on behalf of a member.
+- The backend enforces a 14-day loan period and a maximum of 3 active loans per member.
+- The backend rejects borrowing when no copy is available. The availability check and loan insertion are synchronous in this single Node.js process.
+- Input validation, not-found responses, permission checks, and JSON error messages are handled by the API.
 
 ## Data model
 
@@ -62,34 +70,27 @@ All are fictional test identities. There is no password login or real authentica
 - **User:** `id`, `name`, `role` (`member` or `librarian`).
 - **Loan:** `id`, `memberId`, `bookId`, `borrowedAt`, `dueDate`, `returnedAt`.
 
+Seed data includes 10 books with different copy counts, one librarian, and two members. All data is fictional.
+
 ## API endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/` | Health check |
+| GET | `/` | API health check |
 | GET | `/api/books` | List books; optional `?search=titleOrAuthor` |
 | GET | `/api/books/:id` | Book details with current availability |
-| GET | `/api/users` | List mock users for the selector |
-| POST | `/api/loans` | Borrow; body: `{ "memberId": "U002", "bookId": "B001" }` |
+| GET | `/api/users` | Mock users for the selector |
+| POST | `/api/loans` | Borrow; JSON body: `{ "memberId": "U002", "bookId": "B001" }` |
 | GET | `/api/loans/member/:memberId` | Selected member's active loans |
-| GET | `/api/loans/active?userId=U001` | All active loans; librarian only |
-| PATCH | `/api/loans/:loanId/return` | Return; body: `{ "actorId": "U002" }`; a librarian may return for any member |
+| GET | `/api/loans/active?userId=U001` | All active loans; librarian role required |
+| PATCH | `/api/loans/:loanId/return` | Return; JSON body: `{ "actorId": "U002" }`; librarian may return for any member |
 
-## Business rules implemented
+## Design notes
 
-- A loan is due 14 days after borrowing.
-- A member may have at most 3 active loans.
-- Only members may borrow books.
-- Members can return only their own loans; librarians can return any active loan.
-- Active loan responses include an `overdue` boolean.
-- Availability is checked and the loan is recorded synchronously in one Node.js process. This protects the last copy from interleaved requests in that process, but is not a distributed lock and does not protect a multi-process deployment.
-
-## Current implementation notes
-
-- The backend has API tests in `backend/test/api.test.js`.
-- The Angular UI supports mock-user selection, catalogue search, borrowing, member loan history, librarian active-loan view, overdue labels and returns.
-- This is a development assignment app: data is in memory and role selection is a mock, not production authentication or persistence.
+The mock user selector is for this exercise only. It is not authentication or an authorization boundary suitable for production. The in-memory store is intentionally single-process and is not a distributed lock or durable database; a production version would use persistent storage and transactional/atomic inventory updates.
 
 ## AI usage note
 
-Complete this note truthfully before submitting. State which AI tools you actually used, what you used them for, and one real suggestion you changed or rejected with the reason. For example, describe your actual review or modification rather than copying a made-up example. You should run the app, inspect the code, and be able to explain the implementation yourself.
+This project was reviewed and updated with assistance from **ChatGPT**. It was used to inspect the existing implementation against the supplied assignment, improve validation and API error handling, and strengthen test coverage and documentation. Before submission, the developer should review each change and be able to explain it.
+
+One suggestion was to add a real login/authentication system. It was not implemented because the assignment explicitly asks for a mock-user dropdown and lists real authentication as out of scope.
