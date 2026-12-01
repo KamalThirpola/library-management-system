@@ -33,17 +33,14 @@ Open the local URL printed by Angular CLI (normally `http://localhost:4200`).
 **Verify the project**
 
 ```bash
-# Backend tests
-cd backend
+# From backend/
 npm test
 
-# Angular production build (from a separate terminal)
-cd frontend
-npm install
+# From frontend/
 npm run build
 ```
 
-The app uses in-memory data. Changes are lost when the backend process restarts; run `npm run seed` to report and reset the fixture store for the current process. The seed fixtures are loaded automatically whenever the API starts.
+The seed fixtures are imported automatically when the API starts. `npm run seed` validates the fixture requirements and reports their counts in a separate process. Because the database is in memory, restarting the backend resets its data to the fixtures; the standalone seed command cannot change a server process that is already running.
 
 ## Mock users
 
@@ -91,6 +88,6 @@ The mock user selector is for this exercise only. It is not authentication or an
 
 ## AI usage note
 
-This project was reviewed and updated with assistance from **ChatGPT**. It was used to inspect the existing implementation against the supplied assignment, improve validation and API error handling, and strengthen test coverage and documentation. Before submission, the developer should review each change and be able to explain it.
+This project was reviewed and updated with assistance from **ChatGPT**. It was used to inspect the existing implementation against the supplied assignment, improve validation and API error handling, and strengthen test coverage and documentation. Before submission, review each change and make sure you can explain the implementation.
 
 One suggestion was to add a real login/authentication system. It was not implemented because the assignment explicitly asks for a mock-user dropdown and lists real authentication as out of scope.
